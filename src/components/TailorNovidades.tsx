@@ -47,6 +47,45 @@ export function useNovidades(novidades: TailorNovidade[], { chave, usuario }: { 
   return { naoVistas, marcarVistas };
 }
 
+type ProductUpdate = { id: string; date: string; title: string; items?: string[]; screen?: string | null };
+const SEM_NOVIDADES: TailorNovidade[] = [];
+const cacheDe = (app: string) => `tailor-novidades-api:${app}`;
+const lerCache = (app: string): TailorNovidade[] | null => {
+  try { const v = sessionStorage.getItem(cacheDe(app)); return v ? JSON.parse(v) : null; } catch { return null; }
+};
+const gravarCache = (app: string, lista: TailorNovidade[] | null) => {
+  try { if (lista) sessionStorage.setItem(cacheDe(app), JSON.stringify(lista)); else sessionStorage.removeItem(cacheDe(app)); } catch { /* sem storage: só não guarda */ }
+};
+
+/**
+ * Novidades publicadas pela API (`GET {apiUrl}/product-updates?app=<app>`), já no formato de `useNovidades`.
+ * Sem token não busca. Erro de rede/HTTP fica com a última lista boa da sessão (sessionStorage) ou o `fallback`; lista vazia devolve o `fallback`.
+ */
+export function useNovidadesDaApi({ app, apiUrl, token, fallback = SEM_NOVIDADES }: { app: string; apiUrl: string; token?: string | null; fallback?: TailorNovidade[] }) {
+  const [lista, setLista] = useState<TailorNovidade[] | null>(() => (token ? lerCache(app) : null));
+  const [carregando, setCarregando] = useState(() => !!token);
+  useEffect(() => {
+    if (!token) { setLista(null); setCarregando(false); return; }
+    setLista(lerCache(app));
+    setCarregando(true);
+    const ctrl = new AbortController();
+    fetch(`${apiUrl.replace(/\/+$/, '')}/product-updates?app=${encodeURIComponent(app)}`, { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal })
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<{ data?: ProductUpdate[] }>; })
+      .then((body) => {
+        const novas: TailorNovidade[] = (Array.isArray(body?.data) ? body.data : []).map((u) => ({
+          id: u.id, data: u.date, titulo: u.title, itens: Array.isArray(u.items) ? u.items : [], ...(u.screen ? { tela: u.screen } : {}),
+        }));
+        const boa = novas.length ? novas : null;
+        gravarCache(app, boa);
+        setLista(boa);
+        setCarregando(false);
+      })
+      .catch(() => { if (!ctrl.signal.aborted) setCarregando(false); });
+    return () => ctrl.abort();
+  }, [app, apiUrl, token]);
+  return { novidades: lista ?? fallback, carregando };
+}
+
 export type TailorNovidadesDialogProps = {
   aberto: boolean;
   onFechar: () => void;

@@ -66,7 +66,7 @@ export { TailorField } from './components/TailorField';
 export type { TailorFieldProps } from './components/TailorField';
 export { TailorButton } from './components/TailorButton';
 export type { TailorButtonProps } from './components/TailorButton';
-export { TailorNovidades, TailorNovidadesDialog, useNovidades } from './components/TailorNovidades';
+export { TailorNovidades, TailorNovidadesDialog, useNovidades, useNovidadesDaApi } from './components/TailorNovidades';
 export type { TailorNovidade, TailorNovidadesProps, TailorNovidadesDialogProps } from './components/TailorNovidades';
 export { TailorStat, TailorStatGroup, statDelta } from './components/TailorStat';
 export type { TailorStatProps, TailorStatGroupProps, TailorStatFormat, TailorStatDelta, TailorStatDirection } from './components/TailorStat';

@@ -562,7 +562,20 @@ const NOVIDADES: TailorNovidade[] = [ // mais recente primeiro
 
 Gatilho com contador verde das não vistas (9+); abrir marca como visto (localStorage `tailor-novidades:<chave>:<usuario>`). Para botão próprio: `useNovidades` (`{ naoVistas, marcarVistas }`) + `TailorNovidadesDialog` (`aberto`, `onFechar`, `novidades`, `limite = 5`). Substitui os avisos "O que mudou" nas telas.
 
+Novidades publicadas pela API (`GET {apiUrl}/product-updates?app=<app>`, com `Authorization: Bearer <token>`):
+
+```tsx
+const { novidades, carregando } = useNovidadesDaApi({ app: 'crm', apiUrl: API_URL, token, fallback: NOVIDADES });
+<TailorNovidades novidades={novidades} chave="crm" usuario={user.id} />
+```
+
+Busca uma vez por `app`, `apiUrl` e `token`; sem token não busca. Erro de rede ou HTTP fica com a última lista boa da sessão (sessionStorage `tailor-novidades-api:<app>`) ou o `fallback` (padrão `[]`); lista vazia devolve o `fallback`. O "Novo" por usuário continua no `useNovidades`.
+
 ## Mudanças
+
+### 0.27.0
+
+- `useNovidadesDaApi`: Novidades vindas da API `product-updates`, com cache na sessão e `fallback` para a lista local. Nada muda em `useNovidades`, `TailorNovidadesDialog` nem `TailorNovidade`.
 
 ### 0.26.0
 
