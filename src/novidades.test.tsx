@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { TailorNovidades, useNovidades, type TailorNovidade } from './index';
+import { TailorNovidades, useNovidades, useNovidadesDaApi, type TailorNovidade } from './index';
 
 const lista = (n: number): TailorNovidade[] =>
   Array.from({ length: n }, (_, i) => ({ id: `2026-10-${String(30 - i).padStart(2, '0')}`, data: `2026-10-${String(30 - i).padStart(2, '0')}`, titulo: `Mudança ${i + 1}`, itens: [`Item ${i + 1}`], tela: i === 0 ? 'Campanhas' : undefined }));
@@ -82,6 +82,80 @@ describe('TailorNovidades', () => {
     render(<T />);
     fireEvent.click(screen.getByRole('button', { name: 'n3' }));
     expect(screen.getByRole('button', { name: 'n0' })).toBeInTheDocument();
+    get.mockRestore(); set.mockRestore();
+  });
+});
+
+describe('useNovidadesDaApi', () => {
+  const api = { data: [{ id: 'a1', date: '2026-12-01', title: 'Filtro novo', items: ['Escolha o período.'], screen: 'Campanhas' }, { id: 'a0', date: '2026-11-20', title: 'Outro', items: ['x'], screen: null }] };
+  const fallback: TailorNovidade[] = [{ id: 'f', data: '2026-10-01', titulo: 'Local', itens: ['y'] }];
+  const responde = (body: unknown, ok = true) => vi.fn().mockResolvedValue({ ok, status: ok ? 200 : 500, json: async () => body });
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('busca com token e mapeia para o formato das Novidades', async () => {
+    const f = responde(api);
+    vi.stubGlobal('fetch', f);
+    const { result } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x/', token: 'tk', fallback }));
+    expect(result.current.carregando).toBe(true);
+    await waitFor(() => expect(result.current.carregando).toBe(false));
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(f.mock.calls[0][0]).toBe('https://api.x/product-updates?app=crm');
+    expect(f.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer tk' });
+    expect(result.current.novidades).toEqual([
+      { id: 'a1', data: '2026-12-01', titulo: 'Filtro novo', itens: ['Escolha o período.'], tela: 'Campanhas' },
+      { id: 'a0', data: '2026-11-20', titulo: 'Outro', itens: ['x'] },
+    ]);
+  });
+
+  it('sem token não busca e devolve o fallback', () => {
+    const f = responde(api);
+    vi.stubGlobal('fetch', f);
+    const { result } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: null, fallback }));
+    expect(result.current).toEqual({ novidades: fallback, carregando: false });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('erro HTTP, erro de rede e lista vazia devolvem o fallback (padrão [])', async () => {
+    for (const f of [responde({}, false), vi.fn().mockRejectedValue(new TypeError('rede')), responde({ data: [] })]) {
+      vi.stubGlobal('fetch', f);
+      const { result, unmount } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk', fallback }));
+      await waitFor(() => expect(result.current.carregando).toBe(false));
+      expect(result.current.novidades).toBe(fallback);
+      unmount();
+    }
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('rede')));
+    const { result } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk' }));
+    await waitFor(() => expect(result.current.carregando).toBe(false));
+    expect(result.current.novidades).toEqual([]);
+  });
+
+  it('guarda a lista boa no sessionStorage e abre com ela na próxima vez', async () => {
+    vi.stubGlobal('fetch', responde(api));
+    const primeiro = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk' }));
+    await waitFor(() => expect(primeiro.result.current.carregando).toBe(false));
+    primeiro.unmount();
+    expect(JSON.parse(sessionStorage.getItem('tailor-novidades-api:crm')!)[0].id).toBe('a1');
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const { result } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk', fallback }));
+    expect(result.current.carregando).toBe(true);
+    expect(result.current.novidades[0].id).toBe('a1');
+  });
+
+  it('cancela a busca ao desmontar', () => {
+    const f = vi.fn((_u: string, init: RequestInit) => new Promise(() => { void init; }));
+    vi.stubGlobal('fetch', f);
+    const { unmount } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk' }));
+    unmount();
+    expect((f.mock.calls[0][1] as RequestInit).signal!.aborted).toBe(true);
+  });
+
+  it('storage bloqueado não quebra', async () => {
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('x'); });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('x'); });
+    vi.stubGlobal('fetch', responde(api));
+    const { result } = renderHook(() => useNovidadesDaApi({ app: 'crm', apiUrl: 'https://api.x', token: 'tk' }));
+    await waitFor(() => expect(result.current.novidades).toHaveLength(2));
     get.mockRestore(); set.mockRestore();
   });
 });
