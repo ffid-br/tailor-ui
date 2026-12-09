@@ -19,8 +19,8 @@ const AGENTES: Record<ChaveDoAgente, string> = {
 const ESTADOS = Object.keys(ROTULO_DO_ESTADO) as EstadoDoMascote[];
 const EXPRESSOES: ExpressaoDoMascote[] = ['neutro', 'feliz', 'piscando', 'surpreso', 'bravo', 'triste', 'desconfiado', 'sonolento', 'tonto'];
 const TEMAS: TemaDoMascote[] = ['natal', 'pascoa', 'aniversario', 'halloween', 'copa', 'galaxia', 'premiacao'];
-const ACESSORIOS: AcessorioDoMascote[] = ['gorro', 'orelhas', 'festa', 'bruxa', 'bone', 'capacete', 'coroa'];
-const OBJETOS: ObjetoDoMascote[] = ['presente', 'ovo', 'bolo', 'abobora', 'bola', 'sabre', 'trofeu'];
+const ACESSORIOS: AcessorioDoMascote[] = ['gorro', 'orelhas', 'festa', 'bruxa', 'faixa', 'capacete', 'coroa'];
+const OBJETOS: ObjetoDoMascote[] = ['presente', 'ovo', 'bolo', 'abobora', 'bola', 'estrela', 'medalha', 'chama'];
 
 export type Escolha = {
   agente: ChaveDoAgente; nome: string; estilo: 'pixel' | 'vetor'; estado: EstadoDoMascote;

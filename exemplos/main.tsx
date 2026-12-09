@@ -769,21 +769,27 @@ const columns: TailorTableColumn<Corretor>[] = [
             </Exemplo>
           </Secao>
 
-          <Secao id="vetor" titulo="AgenteMascote vetor" descricao="O companheiro animado: olha o cursor, pisca e muda de movimento por estado. Expressão só nos olhos.">
+          <Secao id="vetor" titulo="AgenteMascote vetor" descricao="Rosto quadrado, boca verde e o quadrado verde (o Ponto), que diz o que o agente está fazendo. Olha o cursor e pisca; olhos e boca mudam juntos.">
             <Exemplo
               titulo="estados"
               codigo={`
 <AgenteMascote agente="desk" nome="Alfred" estilo="vetor" tamanho={96} estado="parado" />
-<AgenteMascote agente="sdr" nome="SDR" estado="falando" fala="Achei 3 leads quentes." tamanho={96} />
+<AgenteMascote agente="sdr" nome="SDR" estado="falando" objeto="chama" fala="Achei 3 leads quentes." tamanho={96} />
+<AgenteMascote agente="desk" nome="Alfred" estilo="vetor" estado="esperando" selo={4} tamanho={96} />
 <AgenteMascote agente="cred" nome="Cred" estado="analisando" tamanho={96} />
 <AgenteMascote agente="score" nome="Score" estado="subiu" tamanho={96} />
+<AgenteMascote agente="vigia" nome="Vigia" estado="erro" tamanho={96} />
+<AgenteMascote agente="agenda" nome="Agenda" estado="atencao" tamanho={96} />
 <AgenteMascote agente="bi" nome="BI" estado="desligado" tamanho={96} />`}
             >
               <div className="flex flex-wrap items-end gap-10 pt-16">
                 <AgenteMascote agente="desk" nome="Alfred" estilo="vetor" tamanho={96} estado="parado" mostrarEstado />
-                <AgenteMascote agente="sdr" nome="SDR" estado="falando" fala="Achei 3 leads quentes." tamanho={96} mostrarEstado />
+                <AgenteMascote agente="sdr" nome="SDR" estado="falando" objeto="chama" fala="Achei 3 leads quentes." tamanho={96} mostrarEstado />
+                <AgenteMascote agente="desk" nome="Alfred" estilo="vetor" estado="esperando" selo={4} tamanho={96} mostrarEstado />
                 <AgenteMascote agente="cred" nome="Cred" estado="analisando" tamanho={96} mostrarEstado />
                 <AgenteMascote agente="score" nome="Score" estado="subiu" tamanho={96} mostrarEstado />
+                <AgenteMascote agente="vigia" nome="Vigia" estado="erro" tamanho={96} mostrarEstado />
+                <AgenteMascote agente="agenda" nome="Agenda" estado="atencao" tamanho={96} mostrarEstado />
                 <AgenteMascote agente="bi" nome="BI" estado="desligado" tamanho={96} mostrarEstado />
               </div>
             </Exemplo>

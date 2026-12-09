@@ -21,7 +21,7 @@ export function EquipeCarregando({ agentes = ['vigia', 'agenda', 'diretor'], tam
     <span role="status" aria-label={rotulo} className={cn('tailor-equipe-carregando inline-flex items-end gap-2', className)}>
       {agentes.map((a, i) => (
         <span key={`${a}-${i}`} className="tailor-mv tailor-equipe-carregando__agente" style={{ animationDelay: `${i * 0.12}s` }}>
-          <MascoteVetor agente={a} pose="parado" tamanho={tamanho} />
+          <MascoteVetor agente={a} estado="parado" tamanho={tamanho} />
         </span>
       ))}
     </span>

@@ -3,9 +3,9 @@ import {
   MascoteVetor,
   type AcessorioDoMascote,
   type ChaveDoAgenteVetor,
+  type EstadoDoMascote,
   type ExpressaoDoMascote,
   type ObjetoDoMascote,
-  type PoseDoMascote,
   type TemaDoMascote,
 } from './MascoteVetor';
 
@@ -26,9 +26,7 @@ const DORMINDO = ['...kk...', '...kk...', '.kkkkkk.', '.k....k.', 'kkk..kkk', '.
 /** Agentes com desenho em pixel. Os demais só existem em vetor. */
 export type ChaveDoMascote = keyof typeof MAPAS;
 export type ChaveDoAgente = ChaveDoAgenteVetor;
-export type EstadoDoMascote =
-  | 'analisando' | 'esperando' | 'feito' | 'subiu' | 'desligado'
-  | 'parado' | 'cumprimentando' | 'falando' | 'erro';
+export type { EstadoDoMascote };
 
 /** Texto do estado: a cor nunca fala sozinha. */
 export const ROTULO_DO_ESTADO: Record<EstadoDoMascote, string> = {
@@ -41,12 +39,7 @@ export const ROTULO_DO_ESTADO: Record<EstadoDoMascote, string> = {
   cumprimentando: 'Cumprimentando',
   falando: 'Falando',
   erro: 'Precisa de ajuda',
-};
-
-/** Como cada estado aparece no vetor. */
-const POSE: Record<EstadoDoMascote, PoseDoMascote> = {
-  analisando: 'pensando', esperando: 'esperando', feito: 'falando', subiu: 'comemorando', desligado: 'dormindo',
-  parado: 'parado', cumprimentando: 'cumprimentando', falando: 'falando', erro: 'erro',
+  atencao: 'Atenção',
 };
 
 /** O vetor pinta por variável; `auto` segue o `dark:` do app. */
@@ -67,7 +60,7 @@ export type AgenteMascoteProps = {
   /** Nome exibido (a conta pode renomear). Vai no rótulo acessível. */
   nome: string;
   estado?: EstadoDoMascote;
-  /** Quantas coisas esperam a pessoa. Só aparece acima de zero. */
+  /** Quantas coisas esperam a pessoa. Só aparece acima de zero. No vetor, aparece dentro do quadrado verde em `esperando`. */
   selo?: number;
   /** Lado de cada quadradinho, em px. Padrão: 4 (32px no total). No vetor, a largura padrão é `celula * 8`. */
   celula?: number;
@@ -79,7 +72,7 @@ export type AgenteMascoteProps = {
   tamanho?: number;
   /** Vetor: olhar no lugar do padrão do estado. */
   expressao?: ExpressaoDoMascote;
-  /** Vetor: acessório + objeto de uma data (`natal`, `pascoa`...). */
+  /** Vetor: acessório no rosto + objeto dentro do quadrado verde, de uma data (`natal`, `pascoa`...). */
   tema?: TemaDoMascote;
   acessorio?: AcessorioDoMascote;
   objeto?: ObjetoDoMascote;
@@ -92,7 +85,7 @@ export type AgenteMascoteProps = {
 
 /**
  * O personagem do agente, com o estado em ponto + texto. Em pixel, anima em
- * degraus; em vetor, olha o cursor e muda de olhar e movimento por estado.
+ * degraus; em vetor, olha o cursor, muda de olhar e boca por estado e o quadrado verde diz o que está fazendo.
  * Com menos movimento, para.
  */
 export function AgenteMascote({
@@ -109,12 +102,12 @@ export function AgenteMascote({
         aria-label={`${nome}: ${rotulo}${selo > 0 ? `, ${selo} pendentes` : ''}${vetor && fala ? `. ${fala}` : ''}`}
         className={cn(
           'relative inline-block',
-          vetor ? cn('tailor-mv', `tailor-mv--${POSE[estado]}`, SUPERFICIE[superficie]) : cn('tailor-mascote', `tailor-mascote--${estado}`),
+          vetor ? cn('tailor-mv', `tailor-mv--${estado}`, SUPERFICIE[superficie]) : cn('tailor-mascote', `tailor-mascote--${estado}`),
         )}
         style={vetor ? undefined : { ['--tailor-celula' as string]: `${celula}px` }}
       >
         {vetor ? (
-          <MascoteVetor agente={agente} pose={POSE[estado]} expressao={expressao} tema={tema}
+          <MascoteVetor agente={agente} estado={estado} selo={selo} expressao={expressao} tema={tema}
             acessorio={acessorio} objeto={objeto} fala={fala} tamanho={tamanho ?? celula * 8} />
         ) : (
           <span className="tailor-mascote__corpo grid grid-cols-8" aria-hidden="true">
@@ -123,7 +116,8 @@ export function AgenteMascote({
             ))}
           </span>
         )}
-        {selo > 0 && (
+        {/* No vetor não há selo por cima: o número mora no quadrado verde (estado `esperando`) e no rótulo. */}
+        {!vetor && selo > 0 && (
           <span className="tailor-mascote__selo absolute -right-2 -top-2 font-tailor-num" aria-hidden="true">
             {selo > 99 ? '99+' : selo}
           </span>

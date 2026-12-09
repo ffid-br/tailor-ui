@@ -101,12 +101,12 @@ Personagem 8x8 de cada agente (`desk`, `pergunte`, `pm`, `diretor`), com um úni
 <AgenteMascote agente="pilot" nome="Pilot" estado="analisando" tema="natal" />
 ```
 
-O companheiro animado: olha o cursor, pisca e muda de movimento por estado. Expressão só nos olhos, sem boca nem braços.
+Rosto quadrado de cantos retos, igual para todos; olhos brancos que seguem o cursor e piscam; boca sempre verde, que mexe junto com os olhos; e o quadrado verde (o Ponto) no canto, que diz o que o agente está fazendo. Cada agente tem o seu símbolo dentro do quadrado e, alguns, um acessório fixo (headset do SDR, boné do Pilot, óculos do Diretor).
 
 - Agentes: `desk`, `pergunte`, `pm`, `diretor` (também em pixel) e `sdr`, `cred`, `score`, `pilot`, `flow`, `bi`, `rh`, `cs`, `vigia`, `agenda` (só vetor: saem em vetor mesmo sem `estilo`).
-- Estados: os cinco do pixel e mais `parado`, `cumprimentando`, `falando`, `erro`. No vetor, `analisando` pensa, `feito` fala, `subiu` comemora, `desligado` dorme.
+- Estados: os cinco do pixel e mais `parado`, `cumprimentando`, `falando`, `erro`, `atencao`. No quadrado: `parado` e `falando` mostram o símbolo do agente (ou o objeto do tema); `cumprimentando` "oi"; `analisando` quatro quadradinhos pensando; `esperando` o número do `selo`; `feito` check; `subiu` seta para cima e confete; `erro` vermelho com "?"; `atencao` vermelho com "!"; `desligado` rosto cinza e três "z".
 - `expressao`: `neutro`, `feliz`, `piscando`, `surpreso`, `bravo`, `triste`, `desconfiado`, `sonolento`, `tonto`. Sem ela, vale o olhar do estado.
-- `tema` veste acessório + objeto: `natal`, `pascoa`, `aniversario`, `halloween`, `copa`, `galaxia`, `premiacao`. Ou solto: `acessorio` (`gorro`, `orelhas`, `festa`, `bruxa`, `bone`, `capacete`, `coroa`) e `objeto` (`presente`, `ovo`, `bolo`, `abobora`, `bola`, `sabre`, `trofeu`).
+- `tema` põe um acessório no rosto e um objeto dentro do quadrado: `natal`, `pascoa`, `aniversario`, `halloween`, `copa`, `galaxia`, `premiacao`. Ou solto: `acessorio` (`gorro`, `orelhas`, `festa`, `bruxa`, `faixa`, `capacete`, `coroa`) e `objeto` (`presente`, `ovo`, `bolo`, `abobora`, `bola`, `estrela`, `medalha`, e `chama` para lead quente). No desenho novo, `faixa`, `estrela` e `medalha` substituem `bone`, `sabre` e `trofeu`.
 - `fala` aparece num balão preto (a partir de 48px) e entra no rótulo acessível.
 - `tamanho` é a largura em px (padrão `celula * 8`). `superficie`: `auto` segue o `dark:` do app; `clara`/`escura` travam.
 
