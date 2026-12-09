@@ -23,7 +23,7 @@ export type EquipeDockProps = {
 };
 
 /** Estados em que o agente está na ativa: aparecem junto do principal no botão. */
-const NA_ATIVA: EstadoDoMascote[] = ['analisando', 'falando', 'esperando', 'erro'];
+const NA_ATIVA: EstadoDoMascote[] = ['analisando', 'falando', 'esperando', 'erro', 'atencao'];
 
 /**
  * A equipe de agentes num canto da tela: botão com o mascote principal e o selo
@@ -96,6 +96,10 @@ export function EquipeDock({ agentes, abertoInicial = false, titulo = 'Equipe', 
             estilo={estilo} superficie="clara" className="-ml-1" />
         ))}
         {ativos.length > 3 && <span className="font-tailor-num text-xs font-medium" aria-hidden="true">+{ativos.length - 3}</span>}
+        {/* No vetor o número só cabe no quadrado em `esperando`: nos outros estados vai ao lado. */}
+        {estilo === 'vetor' && total > 0 && principal.estado !== 'esperando' && (
+          <span className="font-tailor-num text-xs font-medium" aria-hidden="true">{total > 99 ? '99+' : total}</span>
+        )}
       </button>
     </div>
   );

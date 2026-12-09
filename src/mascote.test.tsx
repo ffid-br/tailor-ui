@@ -26,17 +26,20 @@ describe('AgenteMascote estilo vetor', () => {
     expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Alfred: Falando. Achei 3 leads.');
   });
 
-  it('agente sem mapa 8x8 sai em vetor; tema veste acessório e objeto; dormindo fecha os olhos', () => {
+  it('agente sem mapa 8x8 sai em vetor; dormindo fecha os olhos e o quadrado vira três z', () => {
     const { container } = render(<AgenteMascote agente="sdr" nome="SDR" estado="desligado" tema="natal" />);
-    expect(container.querySelector('.tailor-mv--dormindo')).not.toBeNull();
+    expect(container.querySelector('.tailor-mv--desligado')).not.toBeNull();
     expect(container.querySelectorAll('.tailor-mv__pupila')).toHaveLength(0);
-    expect(container.querySelector('.tailor-mv__zzz')).not.toBeNull();
-    expect(container.querySelectorAll('.tailor-mv__corpo > g[transform]')).toHaveLength(2);
+    expect(container.querySelectorAll('.tailor-mv__zz')).toHaveLength(3);
+    // o gorro veste mesmo dormindo; o presente não aparece: o "z" do estado vence
+    expect(container.querySelector('polygon[points="24,33 72,33 56,2"]')).not.toBeNull();
+    expect(container.querySelector('.tailor-mv__simbolo')).toBeNull();
   });
 
   it('expressão sobrescreve o olhar do estado', () => {
     const { container } = render(<AgenteMascote agente="pm" nome="PM" estilo="vetor" estado="parado" expressao="tonto" />);
     expect(container.querySelectorAll('.tailor-mv__pupila')).toHaveLength(0);
+    expect(container.querySelector('.tailor-mv__olhos-tontos')).not.toBeNull();
   });
 });
 
@@ -102,31 +105,80 @@ describe('EquipeDock pelo teclado', () => {
   });
 });
 
-describe('recorte do vetor', () => {
-  it('sem tema, o quadro é justo e o corpo ocupa a largura', () => {
-    const { container } = render(<AgenteMascote agente="diretor" nome="Diretor" estilo="vetor" tamanho={24} />);
-    const svg = container.querySelector('svg')!;
-    expect(svg).toHaveAttribute('viewBox', '36 44 148 144');
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo((24 * 144) / 148);
+describe('desenho do vetor', () => {
+  const vetor = (props: Partial<React.ComponentProps<typeof AgenteMascote>>) =>
+    render(<AgenteMascote agente="cred" nome="Cred" estilo="vetor" estado="parado" {...props} />).container;
+  const cartao = 'rect[x="81.5"][y="14"]';
+
+  it('o quadro e o quadrado verde não mudam de lugar nem de tamanho, com ou sem tema', () => {
+    for (const c of [vetor({ tamanho: 24 }), vetor({ tema: 'natal', tamanho: 24 }), vetor({ estado: 'erro', tamanho: 24 })]) {
+      const svg = c.querySelector('svg')!;
+      expect(svg).toHaveAttribute('viewBox', '0 0 120 120');
+      expect(svg).toHaveAttribute('height', '24');
+      expect(svg.style.marginTop).toBe('');
+      expect(c.querySelector('.tailor-mv__quadrado')).toHaveAttribute('transform', 'translate(77 7) scale(1.25) translate(-77 -7)');
+      const forma = c.querySelector('.tailor-mv__forma')!;
+      expect(['x', 'y', 'width', 'height'].map((k) => forma.getAttribute(k))).toEqual(['77', '7', '24', '24']);
+    }
   });
 
-  it('com tema, o quadro e o tamanho do corpo não mudam: o que sobra vira margem', () => {
-    const { container } = render(<AgenteMascote agente="desk" nome="Desk" estilo="vetor" tema="natal" tamanho={148} />);
-    const svg = container.querySelector('svg')!;
-    expect(svg).toHaveAttribute('viewBox', '36 44 148 144');
-    expect(svg).toHaveAttribute('width', '148');
-    // gorro: 44 - (70 + 2 - 60) = 32 acima; presente: 165 + 8 + 36 - 184 = 25 à direita (escala 1)
-    expect(svg.style.marginTop).toBe('32px');
-    expect(svg.style.marginRight).toBe('25px');
+  it('agente sem símbolo fica com o quadrado liso, respirando', () => {
+    const c = vetor({ agente: 'desk' });
+    expect(c.querySelector('.tailor-mv__respira')).not.toBeNull();
+    expect(c.querySelector('.tailor-mv__forma')).toBeNull();
+  });
+
+  it('símbolo do estado vence o do agente; parado e falando mostram o do agente', () => {
+    expect(vetor({}).querySelector(cartao)).not.toBeNull();
+    expect(vetor({ estado: 'falando' }).querySelector(cartao)).not.toBeNull();
+    expect(vetor({ estado: 'falando' }).querySelector('.tailor-mv__boca-fala')).not.toBeNull();
+    const oi = vetor({ estado: 'cumprimentando' });
+    expect(oi.querySelector(cartao)).toBeNull();
+    expect(oi.querySelector('.tailor-mv__simbolo')).toHaveTextContent('oi');
+    const pensando = vetor({ estado: 'analisando' });
+    expect(pensando.querySelectorAll('.tailor-mv__pensa')).toHaveLength(4);
+    expect(pensando.querySelector('.tailor-mv__balao')).toBeNull();
+    expect(vetor({ estado: 'feito', tema: 'natal' }).querySelector('.tailor-mv__simbolo polyline')).toHaveAttribute('points', '83,19.0 87.5,23.5 95,15.0');
+  });
+
+  it('esperando põe o número do selo no quadrado, sem selo por cima', () => {
+    const c = vetor({ estado: 'esperando', selo: 4 });
+    expect(c.querySelector('.tailor-mv__simbolo')).toHaveTextContent('4');
+    expect(c.querySelector('.tailor-mascote__selo')).toBeNull();
+    expect(vetor({ estado: 'esperando', selo: 120 }).querySelector('.tailor-mv__simbolo')).toHaveTextContent('99+');
+  });
+
+  it('atencao é vermelho com "!"; erro, vermelho com "?"; os dois no loop rápido', () => {
+    render(<AgenteMascote agente="desk" nome="Alfred" estilo="vetor" estado="atencao" mostrarEstado />);
+    expect(screen.getByText('Atenção')).toBeInTheDocument();
+    expect(document.querySelector('.tailor-estado__ponto--atencao')).not.toBeNull();
+    for (const [estado, sinal] of [['atencao', '!'], ['erro', '?']] as const) {
+      const c = vetor({ estado });
+      expect(c.querySelector('.tailor-mv__forma.tailor-mv__rapido')).toHaveAttribute('fill', 'var(--tailor-red-700)');
+      expect(c.querySelector('.tailor-mv__simbolo')).toHaveTextContent(sinal);
+    }
+  });
+
+  it('tema põe o objeto dentro do quadrado, que pode trocar de cor', () => {
+    const natal = vetor({ tema: 'natal' });
+    expect(natal.querySelector(cartao)).toBeNull();
+    expect(natal.querySelector('.tailor-mv__simbolo rect[x="82"][y="17"]')).not.toBeNull();
+    expect(natal.querySelector('.tailor-mv__forma')).toHaveAttribute('fill', 'var(--tailor-green)');
+    expect(vetor({ tema: 'halloween' }).querySelector('.tailor-mv__forma')).toHaveAttribute('fill', 'var(--tailor-orange-700)');
+  });
+
+  it('BI e RH: o quadrado vira o gráfico ou o coração', () => {
+    expect(vetor({ agente: 'bi' }).querySelectorAll('.tailor-mv__vira-q, .tailor-mv__vira-s')).toHaveLength(2);
+    expect(vetor({ agente: 'rh', estado: 'feito' }).querySelector('.tailor-mv__vira-s')).toBeNull();
   });
 
   it('quem já usa chapéu troca o chapéu pelo acessório, sem empilhar', () => {
-    const quepe = 'path[d^="M54 78"]';
-    const semTema = render(<AgenteMascote agente="pilot" nome="Pilot" estado="parado" />);
-    expect(semTema.container.querySelector(quepe)).not.toBeNull();
-    const natal = render(<AgenteMascote agente="pilot" nome="Pilot" estado="parado" tema="natal" />);
-    expect(natal.container.querySelector(quepe)).toBeNull();
-    expect(natal.container.querySelector('.tailor-mv__verde circle')).toHaveAttribute('cy', '160');
+    expect(vetor({ agente: 'pilot' }).querySelector('.tailor-mv__chapeu')).not.toBeNull();
+    expect(vetor({ agente: 'pilot', tema: 'natal' }).querySelector('.tailor-mv__chapeu')).toBeNull();
+  });
+
+  it('atrasos saem da chave do agente: dois desenhos do mesmo agente são iguais', () => {
+    expect(vetor({ agente: 'sdr' }).innerHTML).toBe(vetor({ agente: 'sdr' }).innerHTML);
   });
 });
 
