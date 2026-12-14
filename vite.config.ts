@@ -21,13 +21,14 @@ export default defineConfig({
       fileName: (format) => (format === 'umd' ? 'index.umd.cjs' : `index.${format}.js`),
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime', 'framer-motion'],
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'framer-motion', 'recharts'],
       output: {
         globals: {
           react: 'React',
           'react-dom': 'ReactDOM',
           'react/jsx-runtime': 'jsxRuntime',
           'framer-motion': 'Motion',
+          recharts: 'Recharts',
         },
       },
     },

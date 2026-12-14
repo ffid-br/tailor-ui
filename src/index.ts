@@ -95,3 +95,13 @@ export { TailorHandoff, TailorHandoffSaida, handoffPendente } from './components
 export type { TailorHandoffProps, TailorHandoffSaidaProps } from './components/TailorHandoff';
 export { TailorSpinner, TailorDots, TailorProgress, TailorBlinds, TailorRefreshOverlay } from './components/TailorLoadings';
 export type { TailorSpinnerProps, TailorDotsProps, TailorProgressProps, TailorBlindsProps, TailorRefreshOverlayProps } from './components/TailorLoadings';
+export { TailorChart, formatReportValue, reportVariation, drillTarget } from './components/TailorChart';
+export type { TailorChartProps } from './components/TailorChart';
+export { TailorReportBuilder, reportErrorMessage, novaDefinicao, dataCurta } from './components/TailorReportBuilder';
+export type { TailorReportBuilderProps } from './components/TailorReportBuilder';
+export { TailorReportAsk, reportSuggestions } from './components/TailorReportAsk';
+export type { TailorReportAskProps, TailorReportAskAnswer } from './components/TailorReportAsk';
+export { reportToCsv, downloadReportCsv } from './reports/csv';
+export { TailorReportGrid } from './components/TailorReportGrid';
+export type { TailorReportGridProps, TailorReportGridItem, TailorReportLayout } from './components/TailorReportGrid';
+export type * from './reports/types';
