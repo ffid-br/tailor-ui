@@ -1,6 +1,7 @@
 import React, { useState, useId } from 'react';
 import { cn } from '../cn';
 import { TailorButton } from './TailorButton';
+import { TailorExplain } from './TailorExplain';
 import { TailorSkeleton } from './TailorSkeleton';
 import { TailorTable } from './TailorTable';
 
@@ -12,7 +13,8 @@ export type CreditBalance = {
 export type CreditItem = { created_at: string; type: string; service: string | null; credits: number; client_id: string; chat_id?: string | null };
 export type CreditStatementData = {
   balance: CreditBalance;
-  by_service: { service: string | null; credits: number }[];
+  /** `types`: quantos usos de cada tipo formam o total. Sem ele, a linha mostra só os créditos. */
+  by_service: { service: string | null; credits: number; types?: { type: string; count: number; credits: number }[] }[];
   by_day: { day: string; credits: number }[];
   by_account: { client_id: string; credits: number }[];
   by_person: { user_id: string; name?: string | null; credits: number }[];
@@ -63,8 +65,57 @@ const SERVICO: Record<string, string> = {
   audio_transcription: 'Transcrição de áudio',
   wiki_question: 'Pergunta à Wiki (Gestão)',
   email_writer: 'Jaiminho Carteiro (e-mail com IA)',
+  attendance_notice: 'Aviso do Agente de Atendimento',
+  attendance_action: 'Ação do Agente de Atendimento',
+  chat_objection: 'Análise de objeção no chat',
+  chat_appointment: 'Análise de agendamento no chat',
+  whatsapp_writer: 'Modelo de WhatsApp com IA',
+  report_composer: 'Relatório montado pela IA',
+  copilot_insight: 'Dica do copiloto na videochamada',
+  social_monitor: 'Monitoramento de redes',
 };
 const servico = (s: string | null) => (s ? SERVICO[s] ?? s : 'Outro');
+
+/** Unidade de cada tipo de uso: singular e plural. Tipo novo sem entrada vira "uso". */
+const UNIDADE: Record<string, [string, string]> = {
+  voice_line_made: ['ligação, linha', 'ligações, linha'],
+  voice_line_received: ['ligação, linha', 'ligações, linha'],
+  voice_call_made: ['minuto', 'minutos'],
+  voice_call_received: ['minuto', 'minutos'],
+  voice_ai_made: ['ligação, fala da IA', 'ligações, fala da IA'],
+  voice_ai_received: ['ligação, fala da IA', 'ligações, fala da IA'],
+  voice_meet_participant: ['participação', 'participações'],
+  voice_meet_summary: ['resumo', 'resumos'],
+  voice_call_summary: ['resumo', 'resumos'],
+  voice_summary: ['resumo', 'resumos'],
+  voice_agent_review: ['revisão', 'revisões'],
+  voice_ia: ['áudio', 'áudios'],
+  voice_transcription: ['áudio', 'áudios'],
+  assistant_request: ['pedido', 'pedidos'],
+  assistant_analysis: ['análise', 'análises'],
+  tailor_chat_objection: ['análise', 'análises'],
+  tailor_chat_appointment: ['análise', 'análises'],
+  notification_whatsapp: ['envio', 'envios'],
+  notification_sms: ['envio', 'envios'],
+  notification_email: ['envio', 'envios'],
+  notification_webpush: ['envio', 'envios'],
+  tailor_watcher: ['aviso', 'avisos'],
+  tailor_pm: ['aviso', 'avisos'],
+  attendance_notice: ['aviso', 'avisos'],
+  attendance_action: ['ação', 'ações'],
+  tailor_scheduler: ['lembrete', 'lembretes'],
+  tailor_desk_triage: ['chamado', 'chamados'],
+  wiki_question: ['pergunta', 'perguntas'],
+  report_ai_compose: ['relatório', 'relatórios'],
+  voice_copilot_insight: ['dica', 'dicas'],
+  social_monitor_post: ['post', 'posts'],
+  tailor_director: ['proposta', 'propostas'],
+  tailor_eng_director: ['proposta', 'propostas'],
+  email_ai_compose: ['versão', 'versões'],
+  whatsapp_ai_compose: ['versão', 'versões'],
+};
+/** Cobrados pelo tempo: o crédito de cada uso varia, então a conta mostra o total e não "× peso". */
+const POR_TEMPO = new Set(['voice_line_made', 'voice_line_received', 'voice_ai_made', 'voice_ai_received', 'voice_meet_participant']);
 
 /** Contrato antigo para o texto da tela: o cliente não lê slug. */
 const LEGADO: Record<string, string> = {
@@ -83,6 +134,14 @@ const ABAS: [Aba, string][] = [['service', 'Por serviço'], ['day', 'Por dia'], 
 
 const num = (n: number) => n.toLocaleString('pt-BR');
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const preco = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 4 });
+/** "186 pedidos × 20", ou "33 ligações, linha: 6.642" quando o preço varia com o tempo. */
+const conta = (types: { type: string; count: number; credits: number }[] = []) => [...types].sort((a, c) => c.credits - a.credits).map((t) => {
+  const [um, varios] = UNIDADE[t.type] ?? ['uso', 'usos'];
+  const qtd = `${num(t.count)} ${t.count === 1 ? um : varios}`;
+  const peso = t.credits / t.count;
+  return POR_TEMPO.has(t.type) || !Number.isInteger(peso) ? `${qtd}: ${num(t.credits)}` : `${qtd} × ${num(peso)}`;
+}).join(' · ');
 const p2 = (n: number) => String(n).padStart(2, '0');
 const diaMes = (iso: string) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[2]}/${m[1]}` : iso; };
 const quando = (iso: string) => {
@@ -98,7 +157,7 @@ function ultimosMeses(): { value: string; label: string }[] {
   });
 }
 
-function Barras({ rows, empty }: { rows: { key: string; label: string; credits: number }[]; empty: string }) {
+function Barras({ rows, empty }: { rows: { key: string; label: string; credits: number; how?: string }[]; empty: string }) {
   if (!rows.length) return <p className="tailor-credit__empty">{empty}</p>;
   const max = Math.max(...rows.map((r) => r.credits), 1);
   return (
@@ -108,6 +167,7 @@ function Barras({ rows, empty }: { rows: { key: string; label: string; credits: 
           <span className="tailor-credit__bar-label">{r.label}</span>
           <span className="tailor-credit__bar-track"><span style={{ width: `${(r.credits / max) * 100}%` }} /></span>
           <span className="tailor-credit__bar-value">{num(r.credits)}</span>
+          {r.how && <span className="tailor-credit__bar-how">{r.how}</span>}
         </li>
       ))}
     </ul>
@@ -159,12 +219,21 @@ export function TailorCreditStatement({
           </div>
           <p className="tailor-credit__sub">{`Restam ${num(b.remaining)}. Volta ao cheio em ${diaMes(b.resets_on)}. A marca na barra é o aviso de 80%.`}</p>
           {b.overage_credits > 0 && (
-            <p className="tailor-credit__warn" role="status">{`Saldo do mês acabou: ${num(b.overage_credits)} créditos a mais, ${brl(b.overage_brl)} na fatura`}</p>
+            <p className="tailor-credit__warn" role="status">{`Saldo do mês acabou: ${num(b.overage_credits)} créditos a mais × ${preco(b.overage_price)} = ${brl(b.overage_brl)} na fatura`}</p>
           )}
           {b.legacy.length > 0 && (
             <p className="tailor-credit__warn" role="status">{`Contrato antigo cobre ${b.legacy.map((l) => LEGADO[l] ?? l).join(', ')}: esse uso segue no contrato, o resto consome créditos`}</p>
           )}
         </section>
+        <TailorExplain
+          title="Como o crédito é contado"
+          items={[
+            { label: 'Crédito', text: 'É a medida de uso da IA, das ligações e dos envios. Cada recurso gasta uma quantidade: a conta de cada um está em Por serviço.' },
+            { label: 'Saldo do mês', text: `São ${num(b.quota)} créditos, que voltam ao cheio todo mês. O que sobra não passa para o mês seguinte.` },
+            { label: 'Quando o saldo acaba', text: `Nada para de funcionar. Cada crédito a mais custa ${preco(b.overage_price)} na fatura.` },
+            { label: 'Ligação', text: 'Conta pelo tempo: a linha e, quando a IA fala, também o tempo dela. Na ligação feita pelo vendedor, conta só a linha.' },
+          ]}
+        />
         {adminExtras}
         <div className="tailor-credit__tabs" role="tablist" aria-label="Detalhar o uso"
           onKeyDown={(e) => {
@@ -181,10 +250,11 @@ export function TailorCreditStatement({
           ))}
         </div>
         <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${aba}`}>
-          {aba === 'service' && <Barras empty={vazio} rows={data.by_service.map((r) => ({ key: r.service ?? 'other', label: servico(r.service), credits: r.credits }))} />}
+          {aba === 'service' && <Barras empty={vazio} rows={[...data.by_service].sort((a, c) => c.credits - a.credits).map((r) => ({ key: r.service ?? 'other', label: servico(r.service), credits: r.credits, how: conta(r.types) }))} />}
           {aba === 'day' && <Barras empty={vazio} rows={data.by_day.map((r) => ({ key: r.day, label: diaMes(r.day), credits: r.credits }))} />}
           {aba === 'account' && <Barras empty={vazio} rows={data.by_account.map((r) => ({ key: r.client_id, label: idConta(r.client_id), credits: r.credits }))} />}
           {aba === 'person' && <Barras empty="Só o Tailor.ia Assistente mostra quem usou." rows={data.by_person.map((r) => ({ key: r.user_id, label: idPessoa(r.user_id, r.name), credits: r.credits }))} />}
+          {aba === 'detail' && data.items.length >= 200 && <p className="tailor-credit__sub">Mostra os 200 usos mais recentes.</p>}
           {aba === 'detail' && (
             <TailorTable<CreditItem>
               caption="Detalhe do uso de créditos"

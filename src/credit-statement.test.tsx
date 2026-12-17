@@ -19,7 +19,7 @@ describe('TailorCreditStatement', () => {
   });
   it('avisa do excedente com R$ formatado', () => {
     render(<TailorCreditStatement data={com({ remaining: 0, overage_credits: 500, overage_brl: 50 })} />);
-    expect(screen.getByText(/500 créditos a mais, R\$\s50,00 na fatura/)).toBeInTheDocument();
+    expect(screen.getByText(/500 créditos a mais × R\$\s0,10 = R\$\s50,00 na fatura/)).toBeInTheDocument();
   });
   it('avisa do contrato antigo', () => {
     render(<TailorCreditStatement data={com({ legacy: ['voice_ia', 'plano-x'] })} />);
@@ -41,6 +41,26 @@ describe('TailorCreditStatement', () => {
     render(<TailorCreditStatement data={null} error="Falhou" onRetry={onRetry} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe('explica a conta de cada serviço', () => {
+  it('quantidade × peso, tempo com total, e o maior uso primeiro', () => {
+    const d: CreditStatementData = { ...base, by_service: [
+      { service: 'assistant', credits: 3720, types: [{ type: 'assistant_request', count: 186, credits: 3720 }] },
+      { service: 'outbound_call', credits: 9226, types: [{ type: 'voice_line_made', count: 33, credits: 6642 }, { type: 'voice_ai_made', count: 1, credits: 2584 }] },
+      { service: 'attendance_action', credits: 10, types: [{ type: 'attendance_action', count: 1, credits: 10 }] },
+    ] };
+    render(<TailorCreditStatement data={d} />);
+    expect(screen.getByText('186 pedidos × 20')).toBeInTheDocument();
+    expect(screen.getByText('33 ligações, linha: 6.642 · 1 ligação, fala da IA: 2.584')).toBeInTheDocument();
+    expect(screen.getByText('1 ação × 10')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Ligação de saída');
+  });
+  it('Como o crédito é contado abre com o preço do excedente', () => {
+    render(<TailorCreditStatement data={com({ overage_price: 0.012 })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Como o crédito é contado' }));
+    expect(screen.getByText(/custa R\$\s0,012 na fatura/)).toBeInTheDocument();
   });
 });
 
