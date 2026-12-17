@@ -32,6 +32,13 @@ describe('TailorCreditStatement', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Detalhe' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
+  it('conta aparece pelo nome em Por conta e no Detalhe', () => {
+    render(<TailorCreditStatement data={{ ...base, by_account: [{ client_id: 'c1', name: 'Conta Teste', credits: 6760 }] }} />);
+    for (const aba of ['Por conta', 'Detalhe']) {
+      fireEvent.click(screen.getByRole('tab', { name: aba }));
+      expect(screen.getByText('Conta Teste')).toBeInTheDocument();
+    }
+  });
   it('carregando não mostra dados', () => {
     render(<TailorCreditStatement data={base} loading />);
     expect(screen.queryByText(/créditos/)).not.toBeInTheDocument();

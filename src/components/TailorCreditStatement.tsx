@@ -16,7 +16,7 @@ export type CreditStatementData = {
   /** `types`: quantos usos de cada tipo formam o total. Sem ele, a linha mostra só os créditos. */
   by_service: { service: string | null; credits: number; types?: { type: string; count: number; credits: number }[] }[];
   by_day: { day: string; credits: number }[];
-  by_account: { client_id: string; credits: number }[];
+  by_account: { client_id: string; name?: string | null; credits: number }[];
   by_person: { user_id: string; name?: string | null; credits: number }[];
   items: CreditItem[];
 };
@@ -183,7 +183,8 @@ export function TailorCreditStatement({
   const id = useId();
   // Nome do cadastro (API) vence a lista local; uso sem pessoa é a análise automática, que roda sozinha.
   const idPessoa = (id: string, nome?: string | null) => (id === 'unknown' ? 'Automático (análise da conversa)' : nome || (personLabel ? personLabel(id) : id));
-  const idConta = accountLabel ?? ((id: string) => id);
+  const nomeConta = new Map(data?.by_account.map((a) => [a.client_id, a.name]));
+  const idConta = (id: string) => nomeConta.get(id) || (accountLabel ? accountLabel(id) : id);
   const seletor = onMonthChange ? (
     <label className="tailor-credit__month">
       <span>Mês</span>
